@@ -1,0 +1,136 @@
+<div class="modal-header">
+    <h4 class="modal-title">
+        <i class="fas fa-layer-group me-2"></i>Config Manager
+    </h4>
+    <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
+</div>
+
+<div class="modal-body">
+    <!-- Error banner -->
+    <div *ngIf="errorMessage" class="alert alert-danger d-flex align-items-center mb-3">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <span>{{ errorMessage }}</span>
+        <button type="button" class="btn-close ms-auto" (click)="errorMessage = null"></button>
+    </div>
+
+    <!-- Active config path -->
+    <div class="config-path-info mb-3">
+        <small class="text-muted">
+            <i class="fas fa-file-code me-1"></i>
+            <strong>Config file:</strong> {{ configPath }}
+        </small>
+    </div>
+
+    <!-- Profile list -->
+    <div class="profiles-list">
+        <div
+            *ngFor="let profile of profiles"
+            class="profile-item"
+            [class.active]="profile.isActive"
+        >
+            <!-- Rename inline form -->
+            <ng-container *ngIf="renamingId === profile.id; else viewMode">
+                <div class="rename-form d-flex align-items-center gap-2 w-100">
+                    <input
+                        #renameInput
+                        type="text"
+                        class="form-control form-control-sm"
+                        [(ngModel)]="renameValue"
+                        (keyup.enter)="confirmRename(profile)"
+                        (keyup.escape)="cancelRename()"
+                        placeholder="New profile name"
+                        autofocus
+                    />
+                    <button class="btn btn-sm btn-success" (click)="confirmRename(profile)">
+                        <i class="fas fa-check"></i>
+                    </button>
+                    <button class="btn btn-sm btn-secondary" (click)="cancelRename()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </ng-container>
+
+            <ng-template #viewMode>
+                <div class="profile-info">
+                    <i class="fas fa-file-alt profile-icon me-2"></i>
+                    <span class="profile-name">{{ profile.name }}</span>
+                    <span *ngIf="profile.isActive" class="badge bg-success ms-2">Active</span>
+                </div>
+
+                <div class="profile-actions">
+                    <button
+                        *ngIf="!profile.isActive"
+                        class="btn btn-sm btn-primary"
+                        title="Switch to this profile (requires restart)"
+                        (click)="switchProfile(profile)"
+                    >
+                        <i class="fas fa-exchange-alt me-1"></i>Switch
+                    </button>
+                    <button
+                        class="btn btn-sm btn-outline-secondary"
+                        title="Rename profile"
+                        (click)="startRename(profile)"
+                    >
+                        <i class="fas fa-pencil-alt"></i>
+                    </button>
+                    <button
+                        *ngIf="!profile.isActive"
+                        class="btn btn-sm btn-outline-danger"
+                        title="Delete profile"
+                        (click)="deleteProfile(profile)"
+                    >
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </ng-template>
+        </div>
+
+        <div *ngIf="profiles.length === 0" class="empty-state text-muted text-center py-4">
+            <i class="fas fa-folder-open fa-2x mb-2 d-block"></i>
+            <p class="mb-0">No saved profiles yet.</p>
+            <small>Click <strong>New Profile</strong> below to save the current config as a profile.</small>
+        </div>
+    </div>
+
+    <!-- Profiles directory info -->
+    <div class="profiles-dir-info mt-3">
+        <small class="text-muted">
+            <i class="fas fa-folder me-1"></i>
+            <strong>Profiles directory:</strong> {{ profilesDir }}
+        </small>
+    </div>
+</div>
+
+<!-- Create new profile form -->
+<div class="modal-footer-create px-3 py-2" *ngIf="creatingNew">
+    <div class="d-flex align-items-center gap-2">
+        <input
+            #createInput
+            type="text"
+            class="form-control form-control-sm"
+            [(ngModel)]="newProfileName"
+            (keyup.enter)="confirmCreate()"
+            (keyup.escape)="cancelCreate()"
+            placeholder="Profile name (e.g. work, home)"
+            autofocus
+        />
+        <button class="btn btn-sm btn-success" (click)="confirmCreate()">
+            <i class="fas fa-check me-1"></i>Create
+        </button>
+        <button class="btn btn-sm btn-secondary" (click)="cancelCreate()">
+            Cancel
+        </button>
+    </div>
+    <small class="text-muted mt-1 d-block">
+        Saves a copy of the current config.yaml as a new profile.
+    </small>
+</div>
+
+<div class="modal-footer">
+    <button class="btn btn-success" (click)="startCreate()">
+        <i class="fas fa-plus me-1"></i>New Profile
+    </button>
+    <button class="btn btn-secondary ms-auto" (click)="close()">
+        Close
+    </button>
+</div>

@@ -1,0 +1,32 @@
+{
+  "name": "tabby-config-manager",
+  "version": "1.0.0",
+  "description": "Manage multiple Tabby terminal config.yaml profiles – create, switch, rename, and delete",
+  "keywords": [
+    "tabby-plugin"
+  ],
+  "author": "vietanhtwdk",
+  "main": "dist/index.js",
+  "typings": "dist/index.d.ts",
+  "scripts": {
+    "build": "webpack --mode production",
+    "build:dev": "webpack --mode development",
+    "watch": "webpack --mode development --watch"
+  },
+  "peerDependencies": {
+    "tabby-core": ">=1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "css-loader": "^6.7.0",
+    "html-loader": "^4.2.0",
+    "raw-loader": "^4.0.2",
+    "sass": "^1.63.0",
+    "sass-loader": "^13.3.0",
+    "to-string-loader": "^1.2.0",
+    "ts-loader": "^9.4.0",
+    "typescript": "^4.9.0",
+    "webpack": "^5.88.0",
+    "webpack-cli": "^5.1.0"
+  }
+}
