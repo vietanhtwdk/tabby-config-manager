@@ -1,6 +1,6 @@
 {
   "name": "tabby-config-manager",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Manage multiple Tabby terminal config.yaml profiles – create, switch, rename, and delete",
   "keywords": [
     "tabby-plugin"

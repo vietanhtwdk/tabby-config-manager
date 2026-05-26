@@ -1,7 +1,9 @@
 import { Component, OnInit } from '@angular/core'
-import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap'
+import { NgbActiveModal, NgbModal } from '@ng-bootstrap/ng-bootstrap'
 import { HostAppService } from 'tabby-core'
 import { ConfigProfile, ConfigManagerService } from '../services/configManager.service'
+import { CloudSyncService } from '../services/cloudSync.service'
+import { CloudSyncModalComponent } from './cloudSyncModal.component'
 
 declare const require: any
 
@@ -24,7 +26,9 @@ export class ConfigManagerModalComponent implements OnInit {
 
     constructor (
         private activeModal: NgbActiveModal,
+        private ngbModal: NgbModal,
         private configManager: ConfigManagerService,
+        private cloudSync: CloudSyncService,
         private hostApp: HostAppService,
     ) {}
 
@@ -134,6 +138,51 @@ export class ConfigManagerModalComponent implements OnInit {
             this.configManager.deleteProfile(profile.id)
             this.errorMessage = null
             this.loadProfiles()
+        } catch (e: any) {
+            this.errorMessage = e.message ?? String(e)
+        }
+    }
+
+    // ── Cloud Sync ────────────────────────────────────────────────────────────
+
+    openCloudSync (): void {
+        this.ngbModal.open(CloudSyncModalComponent, { size: 'lg', backdrop: true })
+    }
+
+    async pushProfile (profile: ConfigProfile): Promise<void> {
+        if (!this.cloudSync.loadSettings()) {
+            this.errorMessage = 'Cloud sync not configured. Click "Cloud Sync" to set it up.'
+            return
+        }
+        try {
+            const content = require('fs').readFileSync(
+                require('path').join(this.profilesDir, profile.filename),
+                'utf-8',
+            )
+            await this.cloudSync.pushProfile(profile, content)
+            this.errorMessage = null
+        } catch (e: any) {
+            this.errorMessage = e.message ?? String(e)
+        }
+    }
+
+    async pullProfile (profile: ConfigProfile): Promise<void> {
+        if (!this.cloudSync.loadSettings()) {
+            this.errorMessage = 'Cloud sync not configured. Click "Cloud Sync" to set it up.'
+            return
+        }
+        if (!this.cloudSync.getProfileMeta(profile.id)) {
+            this.errorMessage = `No remote ID for "${profile.name}". Push it first.`
+            return
+        }
+        try {
+            const content = await this.cloudSync.pullProfile(profile)
+            require('fs').writeFileSync(
+                require('path').join(this.profilesDir, profile.filename),
+                content,
+                'utf-8',
+            )
+            this.errorMessage = null
         } catch (e: any) {
             this.errorMessage = e.message ?? String(e)
         }

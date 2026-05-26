@@ -1,0 +1,150 @@
+<div class="modal-header">
+    <h4 class="modal-title">
+        <i class="fas fa-cloud me-2"></i>Cloud Sync
+    </h4>
+    <button type="button" class="btn-close" (click)="close()"></button>
+</div>
+
+<div class="modal-body p-0">
+    <ul class="nav nav-tabs px-3 pt-2">
+        <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'settings'" (click)="activeTab = 'settings'">
+                Settings
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'profiles'" (click)="activeTab = 'profiles'">
+                Profiles
+            </a>
+        </li>
+    </ul>
+
+    <!-- ── Settings tab ───────────────────────────────────────────────────── -->
+    <div *ngIf="activeTab === 'settings'" class="tab-pane p-3">
+
+        <div *ngIf="statusMessage" class="alert mb-3"
+             [class.alert-success]="statusType === 'success'"
+             [class.alert-danger]="statusType === 'error'">
+            {{ statusMessage }}
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Provider</label>
+            <select class="form-select" [(ngModel)]="form.provider">
+                <option *ngFor="let p of providers" [value]="p.id">{{ p.name }}</option>
+            </select>
+        </div>
+
+        <!-- Gist / Snippet token -->
+        <div *ngIf="form.provider !== 's3'" class="mb-3">
+            <label class="form-label">Personal Access Token</label>
+            <input type="password" class="form-control" [(ngModel)]="form.token"
+                   placeholder="ghp_… / glpat-… / gitee token" />
+            <div class="form-text">
+                <ng-container *ngIf="form.provider === 'github'">
+                    Needs <code>gist</code> scope.
+                    <a href="https://github.com/settings/tokens/new?scopes=gist" target="_blank">Create token</a>
+                </ng-container>
+                <ng-container *ngIf="form.provider === 'gitlab'">
+                    Needs <code>api</code> scope.
+                    <a href="https://gitlab.com/-/user_settings/personal_access_tokens" target="_blank">Create token</a>
+                </ng-container>
+                <ng-container *ngIf="form.provider === 'gitee'">
+                    Private token from your Gitee account settings.
+                    <a href="https://gitee.com/profile/personal_access_tokens" target="_blank">Create token</a>
+                </ng-container>
+            </div>
+        </div>
+
+        <!-- S3 fields -->
+        <ng-container *ngIf="form.provider === 's3'">
+            <div class="mb-3">
+                <label class="form-label">Access Key ID</label>
+                <input type="text" class="form-control" [(ngModel)]="form.accessKeyId" placeholder="AKIA…" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Secret Access Key</label>
+                <input type="password" class="form-control" [(ngModel)]="form.secretAccessKey" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Bucket</label>
+                <input type="text" class="form-control" [(ngModel)]="form.bucket" placeholder="my-tabby-configs" />
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col">
+                    <label class="form-label">Region</label>
+                    <input type="text" class="form-control" [(ngModel)]="form.region" placeholder="us-east-1" />
+                </div>
+                <div class="col">
+                    <label class="form-label">Custom Endpoint <small class="text-muted">(optional)</small></label>
+                    <input type="text" class="form-control" [(ngModel)]="form.endpoint"
+                           placeholder="https://s3.example.com" />
+                </div>
+            </div>
+            <div class="form-text mb-3">
+                Leave endpoint blank for AWS. Fill it in for Minio, Wasabi, DigitalOcean Spaces, etc.
+            </div>
+        </ng-container>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary" [disabled]="testing" (click)="testConnection()">
+                <span *ngIf="testing" class="spinner-border spinner-border-sm me-1"></span>
+                Test Connection
+            </button>
+            <button class="btn btn-primary" (click)="saveSettings()">Save</button>
+        </div>
+    </div>
+
+    <!-- ── Profiles tab ───────────────────────────────────────────────────── -->
+    <div *ngIf="activeTab === 'profiles'" class="tab-pane p-3">
+
+        <div *ngIf="statusMessage" class="alert mb-3"
+             [class.alert-success]="statusType === 'success'"
+             [class.alert-danger]="statusType === 'error'">
+            {{ statusMessage }}
+        </div>
+
+        <div *ngIf="!hasSettings" class="text-muted text-center py-4">
+            <i class="fas fa-cog fa-2x mb-2 d-block"></i>
+            Configure a provider in the <strong>Settings</strong> tab first.
+        </div>
+
+        <div *ngIf="hasSettings" class="profiles-list">
+            <div *ngFor="let profile of profiles" class="profile-sync-item">
+                <div class="profile-info">
+                    <span class="profile-name">{{ profile.name }}</span>
+                    <small class="text-muted ms-2" *ngIf="getMeta(profile.id) as meta">
+                        Last synced {{ meta.lastSynced | date:'short' }}
+                    </small>
+                    <small class="text-muted ms-2" *ngIf="!getMeta(profile.id)">
+                        Never synced
+                    </small>
+                </div>
+                <div class="profile-actions">
+                    <button class="btn btn-sm btn-outline-primary" title="Push to cloud"
+                            [disabled]="busyId === profile.id"
+                            (click)="pushProfile(profile)">
+                        <span *ngIf="busyId === profile.id" class="spinner-border spinner-border-sm"></span>
+                        <i *ngIf="busyId !== profile.id" class="fas fa-upload"></i>
+                        Push
+                    </button>
+                    <button class="btn btn-sm btn-outline-success" title="Pull from cloud"
+                            [disabled]="busyId === profile.id || !getMeta(profile.id)"
+                            (click)="pullProfile(profile)">
+                        <span *ngIf="busyId === profile.id" class="spinner-border spinner-border-sm"></span>
+                        <i *ngIf="busyId !== profile.id" class="fas fa-download"></i>
+                        Pull
+                    </button>
+                </div>
+            </div>
+
+            <div *ngIf="profiles.length === 0" class="text-muted text-center py-4">
+                No profiles yet. Create one in the Config Manager first.
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-footer">
+    <button class="btn btn-secondary ms-auto" (click)="close()">Close</button>
+</div>

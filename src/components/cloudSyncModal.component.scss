@@ -1,0 +1,62 @@
+.nav-tabs {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+
+    .nav-link {
+        color: var(--theme-foreground, #ccc);
+        cursor: pointer;
+
+        &.active {
+            background: transparent;
+            border-color: rgba(255, 255, 255, 0.1) rgba(255, 255, 255, 0.1) transparent;
+            color: #fff;
+        }
+
+        &:hover:not(.active) {
+            border-color: transparent;
+            color: #fff;
+        }
+    }
+}
+
+.tab-pane {
+    min-height: 320px;
+}
+
+.profiles-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.profile-sync-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 0.75rem;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+
+    .profile-info {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        flex: 1;
+
+        .profile-name {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+    }
+
+    .profile-actions {
+        display: flex;
+        gap: 0.35rem;
+        flex-shrink: 0;
+        margin-left: 0.75rem;
+    }
+}
+
+.gap-2 {
+    gap: 0.5rem;
+}
